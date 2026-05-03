@@ -72,11 +72,20 @@ export default function History() {
     if (!selectedWorkout) return null;
     const ss = (allSets || []).filter((s) => s.workout_id === selectedWorkout.id);
     const completed = ss.filter((s) => s.completed);
-    const exIds = new Set(ss.map((s) => s.exercise_id));
+    const byEx = new Map();
+    for (const s of ss) {
+      if (!byEx.has(s.exercise_id)) byEx.set(s.exercise_id, []);
+      byEx.get(s.exercise_id).push(s);
+    }
+    const items = [];
+    for (const [exId, arr] of byEx.entries()) {
+      const ex = exMap.get(exId);
+      if (!ex) continue;
+      items.push({ id: exId, name: ex.name, muscle: ex.muscle_group, sets: arr.length });
+    }
     const volume = completed.reduce((a, s) => a + (s.reps || 0) * (s.weight || 0), 0);
     const durMin = Math.round((selectedWorkout.duration_sec || 0) / 60);
-    const names = Array.from(exIds).map((id) => exMap.get(id)?.name).filter(Boolean);
-    return { sets: completed.length, exercises: exIds.size, volume, durMin, names };
+    return { sets: completed.length, exercises: items.length, volume, durMin, items };
   }, [selectedWorkout, allSets, exMap]);
 
   const exportImg = () => {
@@ -103,7 +112,7 @@ export default function History() {
     y += 40;
     ctx.fillStyle = '#fff';
     ctx.font = '22px sans-serif';
-    for (const n of summary.names) { ctx.fillText(`• ${n}`, 40, y); y += 34; if (y > 1020) break; }
+    for (const it of summary.items) { ctx.fillText(`• ${it.name} — ${it.sets} × sets`, 40, y); y += 34; if (y > 1020) break; }
     const a = document.createElement('a');
     a.download = `workout-${selectedWorkout.date}.png`;
     a.href = canvas.toDataURL('image/png');

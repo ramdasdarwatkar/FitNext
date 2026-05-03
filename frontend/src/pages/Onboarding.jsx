@@ -122,7 +122,7 @@ export default function Onboarding() {
                 value={dob}
                 onChange={(e) => setDob(e.target.value)}
                 data-testid="onboarding-dob"
-                className="h-14 w-48 bg-white/5 border border-white/10 rounded-xl px-4 text-white placeholder:text-white/30 focus:border-green-500 outline-none text-base"
+                className="h-14 w-full bg-white/5 border border-white/10 rounded-xl px-4 text-white placeholder:text-white/30 focus:border-green-500 outline-none text-base"
               />
             </div>
           </div>

@@ -4,7 +4,7 @@ import { db, uuid, nowIso, enqueue } from '../lib/db';
 import { useAuth } from '../context/AuthContext';
 import { MUSCLE_GROUPS } from '../lib/seed';
 import { useNavigate } from 'react-router-dom';
-import { Plus, PencilSimple, Trash, X, Barbell } from '@phosphor-icons/react';
+import { Plus, PencilSimple, Trash, Barbell, CaretDown } from '@phosphor-icons/react';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '../components/ui/tabs';
 import { Dialog, DialogContent, DialogTitle } from '../components/ui/dialog';
 
@@ -34,6 +34,7 @@ export default function Library() {
   // Exercise edit state
   const [exDialogOpen, setExDialogOpen] = useState(false);
   const [exEdit, setExEdit] = useState(null);
+  const [openGroups, setOpenGroups] = useState({});
 
   // Routine edit state
   const [routineDialogOpen, setRoutineDialogOpen] = useState(false);
@@ -153,33 +154,43 @@ export default function Library() {
           <button onClick={openNewEx} data-testid="add-exercise-btn" className="w-full h-12 mb-3 rounded-xl bg-white/5 border border-dashed border-white/15 text-white/80 font-bold uppercase tracking-wider flex items-center justify-center gap-2 active:scale-95">
             <Plus size={16} weight="bold" /> Add Exercise
           </button>
-          <div className="space-y-4">
-            {groupedExercises.map(([group, items]) => (
-              <div key={group} data-testid={`exercise-group-${group}`}>
-                <div className="flex items-center gap-2 mb-1.5">
-                  <div className="h-1 w-4 rounded-full bg-green-500" />
-                  <p className="text-[10px] font-bold tracking-[0.2em] uppercase text-green-500">{group}</p>
-                  <p className="text-[10px] font-bold uppercase text-white/30 ml-auto">{items.length}</p>
-                </div>
-                <div className="bg-[#121212] rounded-xl border border-white/10 overflow-hidden">
-                  {items.map((e) => (
-                    <div key={e.id} data-testid={`lib-exercise-${e.id}`} className="flex items-center justify-between px-3 py-2.5 border-b border-white/5 last:border-0">
-                      <div className="flex-1 min-w-0">
-                        <p className="text-white font-semibold truncate">{e.name}</p>
-                      </div>
-                      <div className="flex gap-1">
-                        <button onClick={() => openEditEx(e)} className="h-9 w-9 rounded-lg bg-white/5 flex items-center justify-center" data-testid={`edit-ex-${e.id}`}>
-                          <PencilSimple size={14} />
-                        </button>
-                        <button onClick={() => deleteEx(e)} className="h-9 w-9 rounded-lg bg-white/5 flex items-center justify-center text-red-400" data-testid={`delete-ex-${e.id}`}>
-                          <Trash size={14} />
-                        </button>
-                      </div>
+          <div className="space-y-2">
+            {groupedExercises.map(([group, items]) => {
+              const isOpen = openGroups[group] !== false; // default open
+              return (
+                <div key={group} data-testid={`exercise-group-${group}`} className="bg-[#121212] rounded-xl border border-white/10 overflow-hidden">
+                  <button
+                    onClick={() => setOpenGroups((s) => ({ ...s, [group]: !isOpen }))}
+                    data-testid={`group-toggle-${group}`}
+                    className="w-full flex items-center gap-2 px-3 py-3 active:bg-white/5"
+                  >
+                    <div className="h-1 w-4 rounded-full bg-green-500" />
+                    <p className="text-[10px] font-bold tracking-[0.2em] uppercase text-green-500 flex-1 text-left">{group}</p>
+                    <span className="text-[10px] font-bold uppercase text-white/30">{items.length}</span>
+                    <CaretDown size={14} weight="bold" className={`text-white/40 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+                  </button>
+                  {isOpen && (
+                    <div className="border-t border-white/5">
+                      {items.map((e) => (
+                        <div key={e.id} data-testid={`lib-exercise-${e.id}`} className="flex items-center justify-between px-3 py-2.5 border-b border-white/5 last:border-0">
+                          <div className="flex-1 min-w-0">
+                            <p className="text-white font-semibold truncate">{e.name}</p>
+                          </div>
+                          <div className="flex gap-1">
+                            <button onClick={() => openEditEx(e)} className="h-9 w-9 rounded-lg bg-white/5 flex items-center justify-center" data-testid={`edit-ex-${e.id}`}>
+                              <PencilSimple size={14} />
+                            </button>
+                            <button onClick={() => deleteEx(e)} className="h-9 w-9 rounded-lg bg-white/5 flex items-center justify-center text-red-400" data-testid={`delete-ex-${e.id}`}>
+                              <Trash size={14} />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
                     </div>
-                  ))}
+                  )}
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </TabsContent>
 
@@ -284,7 +295,7 @@ export default function Library() {
 
       {/* Routine dialog */}
       <Dialog open={routineDialogOpen} onOpenChange={setRoutineDialogOpen}>
-        <DialogContent className="bg-[#0A0A0A] border-white/10 text-white max-w-md max-h-[85vh] flex flex-col" data-testid="routine-dialog">
+        <DialogContent className="bg-[#0A0A0A] border-white/10 text-white max-w-md max-h-[85vh] flex flex-col gap-3" data-testid="routine-dialog">
           <DialogTitle className="font-heading text-2xl font-bold uppercase">{routineEdit?.id ? 'Edit' : 'New'} Routine</DialogTitle>
           {routineEdit && (
             <>
@@ -293,7 +304,7 @@ export default function Library() {
                 onChange={(e) => setRoutineEdit({ ...routineEdit, name: e.target.value })}
                 placeholder="Routine name"
                 data-testid="routine-name-input"
-                className="h-12 w-full bg-white/5 border border-white/10 rounded-xl px-4 text-white focus:border-green-500 outline-none text-base"
+                className="h-14 w-full bg-white/5 border border-white/10 rounded-xl px-4 text-white focus:border-green-500 outline-none text-base"
               />
               <div className="flex-1 overflow-y-auto space-y-1 -mx-2 px-2">
                 {sorted.map((e) => {

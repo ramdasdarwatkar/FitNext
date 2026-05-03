@@ -23,6 +23,7 @@ import { seedExercisesIfEmpty } from './lib/seed';
 import { syncNow, startAutoSync } from './lib/sync';
 import { supabase } from './lib/supabase';
 import { db } from './lib/db';
+import './lib/theme';
 import { useState } from 'react';
 
 function AppBootstrap({ children }) {

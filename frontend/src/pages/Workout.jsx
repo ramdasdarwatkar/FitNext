@@ -251,7 +251,7 @@ export default function Workout() {
               onChange={(e) => setWorkoutDate(e.target.value)}
               max={todayStr()}
               data-testid="workout-date-picker"
-              className="h-12 w-48 bg-white/5 border border-white/10 rounded-xl px-3 text-white focus:border-green-500 outline-none"
+              className="h-14 w-full bg-white/5 border border-white/10 rounded-xl px-4 text-white focus:border-green-500 outline-none"
             />
           </div>
           <p className="text-xs text-white/40 mt-2">You can change this later before finishing.</p>
@@ -430,7 +430,7 @@ export default function Workout() {
               onChange={(e) => setWorkoutDate(e.target.value)}
               max={todayStr()}
               data-testid="done-date"
-              className="h-12 w-48 bg-white/5 border border-white/10 rounded-lg px-3 text-white focus:border-green-500 outline-none"
+              className="h-14 w-full bg-white/5 border border-white/10 rounded-xl px-4 text-white focus:border-green-500 outline-none"
             />
           </div>
           <textarea
