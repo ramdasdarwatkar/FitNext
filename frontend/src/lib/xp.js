@@ -47,3 +47,22 @@ export function xpForInactivity(days) {
   if (days >= 3) return { delta: -5, reasons: [`${days} days inactive`] };
   return { delta: 0, reasons: [] };
 }
+
+export function initialXpFromMonths(months) {
+  if (!months || months < 1) return 0;
+  if (months < 3) return 50;
+  if (months < 6) return 150;
+  if (months < 12) return 300;
+  if (months < 24) return 500;
+  if (months < 36) return 800;
+  if (months < 60) return 1200;
+  return 1700;
+}
+
+export function bmiCategory(bmi) {
+  if (!bmi || !isFinite(bmi)) return { label: '—', color: 'text-white/40' };
+  if (bmi < 18.5) return { label: 'Underweight', color: 'text-blue-400' };
+  if (bmi < 25) return { label: 'Normal', color: 'text-green-500' };
+  if (bmi < 30) return { label: 'Overweight', color: 'text-yellow-400' };
+  return { label: 'Obese', color: 'text-red-400' };
+}

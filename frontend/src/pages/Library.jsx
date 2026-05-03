@@ -274,7 +274,7 @@ export default function Library() {
                 onChange={(e) => setRoutineEdit({ ...routineEdit, name: e.target.value })}
                 placeholder="Routine name"
                 data-testid="routine-name-input"
-                className="h-12 w-full bg-white/5 border border-white/10 rounded-lg px-3 text-white focus:border-green-500 outline-none"
+                className="h-12 w-full bg-white/5 border border-white/10 rounded-xl px-4 text-white focus:border-green-500 outline-none text-base"
               />
               <div className="flex-1 overflow-y-auto space-y-1 -mx-2 px-2">
                 {sorted.map((e) => {

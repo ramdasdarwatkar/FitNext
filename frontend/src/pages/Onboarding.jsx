@@ -1,94 +1,109 @@
-import { useEffect, useState } from 'react';
+import { useMemo, useState } from 'react';
+import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { db, uuid, nowIso, todayStr, enqueue } from '../lib/db';
-import { useNavigate } from 'react-router-dom';
-
-const METRICS = [
-  { key: 'weight', label: 'Weight', unit: 'kg', required: true },
-  { key: 'height', label: 'Height', unit: 'cm', required: true },
-  { key: 'chest', label: 'Chest', unit: 'cm' },
-  { key: 'shoulder', label: 'Shoulder', unit: 'cm' },
-  { key: 'bicep', label: 'Bicep', unit: 'cm' },
-  { key: 'belly', label: 'Belly', unit: 'cm' },
-  { key: 'waist', label: 'Waist', unit: 'cm' },
-  { key: 'hip', label: 'Hip', unit: 'cm' },
-  { key: 'thigh', label: 'Thigh', unit: 'cm' },
-  { key: 'forearm', label: 'Forearm', unit: 'cm' },
-];
+import { bmiCategory, initialXpFromMonths, levelFromXp } from '../lib/xp';
+import { Lightning, Ruler, Calendar as CalIcon, Barbell, ArrowRight } from '@phosphor-icons/react';
 
 export default function Onboarding() {
-  const { user } = useAuth();
+  const { user, session, loading } = useAuth();
   const nav = useNavigate();
   const [step, setStep] = useState(0);
   const [name, setName] = useState('');
-  const [goalWeight, setGoalWeight] = useState('');
-  const [vals, setVals] = useState({});
+  const [dob, setDob] = useState('');
+  const [height, setHeight] = useState('');
+  const [weight, setWeight] = useState('');
+  const [months, setMonths] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const setMetric = (k, v) => setVals((s) => ({ ...s, [k]: v }));
+  const bmi = useMemo(() => {
+    const h = parseFloat(height);
+    const w = parseFloat(weight);
+    if (!h || !w) return null;
+    return w / (h / 100) ** 2;
+  }, [height, weight]);
+  const bmiCat = bmiCategory(bmi);
+
+  const initXp = useMemo(() => initialXpFromMonths(parseInt(months || '0', 10)), [months]);
+  const lvl = useMemo(() => levelFromXp(initXp), [initXp]);
+
+  if (loading) return <div className="min-h-screen bg-[#0A0A0A]" />;
+  if (!session) return <Navigate to="/login" replace />;
 
   const finish = async () => {
     if (!user) return;
     setBusy(true);
     const now = nowIso();
+    const today = todayStr();
     const profile = {
       id: user.id,
       user_id: user.id,
       name: name.trim() || 'Athlete',
-      goal_weight: goalWeight ? parseFloat(goalWeight) : null,
+      dob: dob || null,
+      goal_weight: null,
       units: 'metric',
       theme: 'dark',
-      xp: 0,
+      xp: initXp,
+      experience_months: parseInt(months || '0', 10) || 0,
       last_workout_date: null,
-      last_activity_date: todayStr(),
-      onboarded: 1,
+      last_activity_date: today,
+      onboarded: true,
       updated_at: now,
     };
     await db.profile.put(profile);
-    await enqueue(user.id, 'profile', 'upsert', { ...profile, onboarded: true });
+    await enqueue(user.id, 'profile', 'upsert', profile);
 
     const metricsRow = {
       id: uuid(),
       user_id: user.id,
-      date: todayStr(),
-      weight: vals.weight ? parseFloat(vals.weight) : null,
-      height: vals.height ? parseFloat(vals.height) : null,
-      chest: vals.chest ? parseFloat(vals.chest) : null,
-      shoulder: vals.shoulder ? parseFloat(vals.shoulder) : null,
-      bicep: vals.bicep ? parseFloat(vals.bicep) : null,
-      belly: vals.belly ? parseFloat(vals.belly) : null,
-      waist: vals.waist ? parseFloat(vals.waist) : null,
-      hip: vals.hip ? parseFloat(vals.hip) : null,
-      thigh: vals.thigh ? parseFloat(vals.thigh) : null,
-      forearm: vals.forearm ? parseFloat(vals.forearm) : null,
+      date: today,
+      weight: parseFloat(weight) || null,
+      height: parseFloat(height) || null,
+      chest: null, shoulder: null, bicep: null,
+      belly: null, waist: null, hip: null, thigh: null, forearm: null,
       updated_at: now,
     };
     await db.body_metrics.put(metricsRow);
     await enqueue(user.id, 'body_metrics', 'upsert', metricsRow);
 
+    if (initXp > 0) {
+      const xpRow = {
+        id: uuid(),
+        user_id: user.id,
+        date: today,
+        delta: initXp,
+        reason: `Starting bonus — ${months} months experience`,
+        updated_at: now,
+      };
+      await db.xp_log.put(xpRow);
+      await enqueue(user.id, 'xp_log', 'upsert', xpRow);
+    }
     setBusy(false);
     nav('/', { replace: true });
   };
 
   return (
-    <div className="min-h-screen bg-[#0A0A0A] text-white max-w-md mx-auto px-6 py-8 pt-safe pb-safe flex flex-col">
-      <div className="mb-6">
+    <div className="min-h-screen bg-[#0A0A0A] text-white max-w-md mx-auto px-6 py-6 pt-safe pb-safe flex flex-col h-screen overflow-hidden">
+      <div className="mb-5">
         <p className="text-[10px] font-bold tracking-[0.2em] uppercase text-green-500">Step {step + 1} / 3</p>
         <div className="mt-2 flex gap-1">
           {[0, 1, 2].map((i) => (
-            <div key={i} className={`h-1 flex-1 rounded-full ${i <= step ? 'bg-green-500' : 'bg-white/10'}`} />
+            <div key={i} className={`h-1 flex-1 rounded-full transition-colors ${i <= step ? 'bg-green-500' : 'bg-white/10'}`} />
           ))}
         </div>
       </div>
 
       {step === 0 && (
         <div className="flex-1 flex flex-col" data-testid="onboarding-step-0">
+          <div className="flex items-center gap-2 bg-white/5 px-3 py-1.5 rounded-full self-start mb-4">
+            <Lightning size={12} weight="fill" className="text-green-500" />
+            <span className="text-[10px] font-bold tracking-[0.2em] uppercase text-white/60">Personal</span>
+          </div>
           <h1 className="font-heading text-4xl font-black uppercase tracking-tight leading-tight">
-            Welcome.<br/>Let's set <span className="text-green-500">you up.</span>
+            Welcome.<br/>Tell us <span className="text-green-500">who you are.</span>
           </h1>
-          <p className="text-white/60 mt-3">We'll keep it short — promise.</p>
 
-          <div className="mt-10 space-y-4">
+          <div className="mt-8 space-y-4">
             <div>
               <label className="text-[10px] font-bold tracking-[0.2em] uppercase text-white/50 mb-1.5 block">Your Name</label>
               <input
@@ -100,76 +115,88 @@ export default function Onboarding() {
               />
             </div>
             <div>
-              <label className="text-[10px] font-bold tracking-[0.2em] uppercase text-white/50 mb-1.5 block">Goal Weight (kg)</label>
+              <label className="text-[10px] font-bold tracking-[0.2em] uppercase text-white/50 mb-1.5 block">Date of Birth</label>
+              <input
+                type="date"
+                value={dob}
+                onChange={(e) => setDob(e.target.value)}
+                data-testid="onboarding-dob"
+                className="h-14 w-full bg-white/5 border border-white/10 rounded-xl px-4 text-white placeholder:text-white/30 focus:border-green-500 outline-none text-base"
+              />
+            </div>
+          </div>
+
+          <button
+            onClick={() => setStep(1)}
+            disabled={!name.trim()}
+            data-testid="onboarding-next-0"
+            className="h-14 w-full mt-auto rounded-xl bg-green-500 text-black font-extrabold uppercase tracking-wider disabled:opacity-30 active:scale-95 flex items-center justify-center gap-2"
+          >
+            Continue <ArrowRight size={18} weight="bold" />
+          </button>
+        </div>
+      )}
+
+      {step === 1 && (
+        <div className="flex-1 flex flex-col" data-testid="onboarding-step-1">
+          <div className="flex items-center gap-2 bg-white/5 px-3 py-1.5 rounded-full self-start mb-4">
+            <Ruler size={12} weight="fill" className="text-green-500" />
+            <span className="text-[10px] font-bold tracking-[0.2em] uppercase text-white/60">Body</span>
+          </div>
+          <h1 className="font-heading text-4xl font-black uppercase tracking-tight leading-tight">
+            Your <span className="text-green-500">baseline.</span>
+          </h1>
+
+          <div className="mt-8 space-y-4">
+            <div>
+              <label className="text-[10px] font-bold tracking-[0.2em] uppercase text-white/50 mb-1.5 block">Height (cm)</label>
               <input
                 type="number"
                 inputMode="decimal"
-                value={goalWeight}
-                onChange={(e) => setGoalWeight(e.target.value)}
-                data-testid="onboarding-goal"
+                value={height}
+                onChange={(e) => setHeight(e.target.value)}
+                data-testid="onboarding-height"
+                placeholder="175"
+                className="h-14 w-full bg-white/5 border border-white/10 rounded-xl px-4 text-white placeholder:text-white/30 focus:border-green-500 outline-none text-base"
+              />
+            </div>
+            <div>
+              <label className="text-[10px] font-bold tracking-[0.2em] uppercase text-white/50 mb-1.5 block">Weight (kg)</label>
+              <input
+                type="number"
+                inputMode="decimal"
+                value={weight}
+                onChange={(e) => setWeight(e.target.value)}
+                data-testid="onboarding-weight"
                 placeholder="75"
                 className="h-14 w-full bg-white/5 border border-white/10 rounded-xl px-4 text-white placeholder:text-white/30 focus:border-green-500 outline-none text-base"
               />
             </div>
           </div>
 
-          <div className="mt-auto">
-            <button
-              onClick={() => setStep(1)}
-              disabled={!name.trim()}
-              data-testid="onboarding-next-0"
-              className="h-14 w-full rounded-xl bg-green-500 text-black font-extrabold uppercase tracking-wider disabled:opacity-30 active:scale-95"
-            >
-              Continue
-            </button>
-          </div>
-        </div>
-      )}
-
-      {step === 1 && (
-        <div className="flex-1 flex flex-col" data-testid="onboarding-step-1">
-          <h1 className="font-heading text-4xl font-black uppercase tracking-tight leading-tight">
-            Body <span className="text-green-500">Baseline.</span>
-          </h1>
-          <p className="text-white/60 mt-3">Add what you know now. You can update anytime later.</p>
-
-          <div className="mt-6 space-y-3 overflow-y-auto">
-            {METRICS.map((m) => (
-              <div key={m.key} className="flex items-center gap-3">
-                <label className="flex-1 text-sm font-semibold text-white/80">
-                  {m.label}
-                  {m.required && <span className="text-green-500 ml-1">*</span>}
-                </label>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="number"
-                    inputMode="decimal"
-                    value={vals[m.key] || ''}
-                    onChange={(e) => setMetric(m.key, e.target.value)}
-                    data-testid={`onboarding-${m.key}`}
-                    className="h-11 w-24 bg-white/5 border border-white/10 rounded-lg px-3 text-white text-right focus:border-green-500 outline-none"
-                  />
-                  <span className="text-xs text-white/40 uppercase tracking-wider w-6">{m.unit}</span>
-                </div>
-              </div>
-            ))}
+          <div className="bg-[#121212] rounded-2xl border border-white/10 p-5 mt-6" data-testid="bmi-card">
+            <p className="text-[10px] font-bold tracking-[0.2em] uppercase text-white/40">BMI</p>
+            <div className="flex items-end justify-between mt-1">
+              <p className="font-number text-5xl text-white leading-none">{bmi ? bmi.toFixed(1) : '—'}</p>
+              <p className={`text-sm font-bold uppercase tracking-wider ${bmiCat.color}`}>{bmiCat.label}</p>
+            </div>
           </div>
 
-          <div className="mt-6 flex gap-3">
+          <div className="flex gap-2 mt-auto pt-4">
             <button
               onClick={() => setStep(0)}
               data-testid="onboarding-back-1"
-              className="h-14 px-6 rounded-xl bg-white/5 border border-white/10 text-white font-bold uppercase tracking-wider active:scale-95"
+              className="h-14 px-5 rounded-xl bg-white/5 border border-white/10 text-white font-bold uppercase tracking-wider active:scale-95"
             >
               Back
             </button>
             <button
               onClick={() => setStep(2)}
-              disabled={!vals.weight || !vals.height}
+              disabled={!height || !weight}
               data-testid="onboarding-next-1"
-              className="h-14 flex-1 rounded-xl bg-green-500 text-black font-extrabold uppercase tracking-wider disabled:opacity-30 active:scale-95"
+              className="h-14 flex-1 rounded-xl bg-green-500 text-black font-extrabold uppercase tracking-wider disabled:opacity-30 active:scale-95 flex items-center justify-center gap-2"
             >
-              Continue
+              Continue <ArrowRight size={18} weight="bold" />
             </button>
           </div>
         </div>
@@ -177,37 +204,69 @@ export default function Onboarding() {
 
       {step === 2 && (
         <div className="flex-1 flex flex-col" data-testid="onboarding-step-2">
+          <div className="flex items-center gap-2 bg-white/5 px-3 py-1.5 rounded-full self-start mb-4">
+            <Barbell size={12} weight="fill" className="text-green-500" />
+            <span className="text-[10px] font-bold tracking-[0.2em] uppercase text-white/60">Experience</span>
+          </div>
           <h1 className="font-heading text-4xl font-black uppercase tracking-tight leading-tight">
-            You're <span className="text-green-500">ready.</span>
+            How long have you been <span className="text-green-500">training?</span>
           </h1>
-          <p className="text-white/60 mt-3">We've pre-loaded 50+ exercises so you can start logging immediately.</p>
 
-          <ul className="mt-8 space-y-3 text-sm">
-            <li className="flex gap-3 items-start">
-              <span className="text-green-500 font-black">✓</span>
-              <span className="text-white/80">Works offline — everything saves instantly to your device.</span>
-            </li>
-            <li className="flex gap-3 items-start">
-              <span className="text-green-500 font-black">✓</span>
-              <span className="text-white/80">Syncs to the cloud when you're online — across all your devices.</span>
-            </li>
-            <li className="flex gap-3 items-start">
-              <span className="text-green-500 font-black">✓</span>
-              <span className="text-white/80">Earn XP and level up by showing up consistently.</span>
-            </li>
-          </ul>
+          <div className="mt-8">
+            <label className="text-[10px] font-bold tracking-[0.2em] uppercase text-white/50 mb-1.5 block">Months of training</label>
+            <input
+              type="number"
+              inputMode="numeric"
+              value={months}
+              onChange={(e) => setMonths(e.target.value)}
+              data-testid="onboarding-months"
+              placeholder="0"
+              className="h-14 w-full bg-white/5 border border-white/10 rounded-xl px-4 text-white placeholder:text-white/30 focus:border-green-500 outline-none text-base"
+            />
+            <div className="flex flex-wrap gap-1.5 mt-3">
+              {[0, 3, 6, 12, 24, 36, 60].map((m) => (
+                <button
+                  key={m}
+                  onClick={() => setMonths(String(m))}
+                  className={`px-3 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider ${
+                    String(m) === months ? 'bg-green-500 text-black' : 'bg-white/5 text-white/60'
+                  }`}
+                  data-testid={`months-preset-${m}`}
+                >
+                  {m === 0 ? 'New' : `${m}m+`}
+                </button>
+              ))}
+            </div>
+          </div>
 
-          <div className="mt-auto flex gap-3">
+          <div className="bg-[#121212] rounded-2xl border border-green-500/20 p-5 mt-6" data-testid="initial-xp-card">
+            <p className="text-[10px] font-bold tracking-[0.2em] uppercase text-white/40">Starting Level</p>
+            <div className="flex items-center justify-between mt-1">
+              <div>
+                <p className="font-heading text-3xl font-black uppercase leading-none text-white">{lvl.current.name}</p>
+                <p className="text-xs text-white/50 mt-1">Level {lvl.current.level}</p>
+              </div>
+              <div className="text-right">
+                <div className="flex items-center gap-1 justify-end">
+                  <Lightning size={14} weight="fill" className="text-green-500" />
+                  <p className="font-number text-4xl text-green-500 leading-none">{initXp}</p>
+                </div>
+                <p className="text-[10px] font-bold tracking-wider uppercase text-white/40 mt-1">Bonus XP</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex gap-2 mt-auto pt-4">
             <button
               onClick={() => setStep(1)}
               data-testid="onboarding-back-2"
-              className="h-14 px-6 rounded-xl bg-white/5 border border-white/10 text-white font-bold uppercase tracking-wider active:scale-95"
+              className="h-14 px-5 rounded-xl bg-white/5 border border-white/10 text-white font-bold uppercase tracking-wider active:scale-95"
             >
               Back
             </button>
             <button
               onClick={finish}
-              disabled={busy}
+              disabled={busy || months === ''}
               data-testid="onboarding-finish"
               className="h-14 flex-1 rounded-xl bg-green-500 text-black font-extrabold uppercase tracking-wider disabled:opacity-30 active:scale-95"
             >

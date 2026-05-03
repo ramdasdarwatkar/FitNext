@@ -14,93 +14,57 @@ export default function Dashboard() {
   const nav = useNavigate();
   const [recentGain, setRecentGain] = useState(null);
 
-  const profile = useLiveQuery(
-    async () => {
-      if (!user) return null;
-      const p = await db.profile.get(user.id);
-      return p || null;
-    },
-    [user?.id]
-  );
-  const workouts = useLiveQuery(
-    () => (user ? db.workouts.where('user_id').equals(user.id).toArray() : []),
-    [user?.id], []
-  );
-  const rest_days = useLiveQuery(
-    () => (user ? db.rest_days.where('user_id').equals(user.id).toArray() : []),
-    [user?.id], []
-  );
-  const allSets = useLiveQuery(
-    () => (user ? db.sets.where('user_id').equals(user.id).toArray() : []),
-    [user?.id], []
-  );
-  const exercises = useLiveQuery(
-    () => (user ? db.exercises.where('user_id').equals(user.id).toArray() : []),
-    [user?.id], []
-  );
+  const profile = useLiveQuery(async () => {
+    if (!user) return null;
+    const p = await db.profile.get(user.id);
+    return p || null;
+  }, [user?.id]);
 
-  // Redirect to onboarding if no profile
-  useEffect(() => {
-    if (profile === null) nav('/onboarding', { replace: true });
-  }, [profile, nav]);
+  const workouts = useLiveQuery(() => (user ? db.workouts.where('user_id').equals(user.id).toArray() : []), [user?.id], []);
+  const rest_days = useLiveQuery(() => (user ? db.rest_days.where('user_id').equals(user.id).toArray() : []), [user?.id], []);
+  const allSets = useLiveQuery(() => (user ? db.sets.where('user_id').equals(user.id).toArray() : []), [user?.id], []);
+  const exercises = useLiveQuery(() => (user ? db.exercises.where('user_id').equals(user.id).toArray() : []), [user?.id], []);
+
+  useEffect(() => { if (profile === null) nav('/onboarding', { replace: true }); }, [profile, nav]);
 
   const today = todayStr();
-  const activeWorkout = useMemo(
-    () => (workouts || []).find((w) => !w.completed),
-    [workouts]
-  );
-  const todayWorkout = useMemo(
-    () => (workouts || []).find((w) => w.date === today && w.completed),
-    [workouts, today]
-  );
-  const todayRest = useMemo(
-    () => (rest_days || []).some((r) => r.date === today),
-    [rest_days, today]
-  );
+  const activeWorkout = useMemo(() => (workouts || []).find((w) => !w.completed), [workouts]);
+  const todayWorkout = useMemo(() => (workouts || []).find((w) => w.date === today && w.completed), [workouts, today]);
+  const todayRest = useMemo(() => (rest_days || []).some((r) => r.date === today), [rest_days, today]);
 
-  // Calendar strip days: last 10 + today + next 3
-  const days = useMemo(() => {
+  // Current week Mon–Sun
+  const weekDays = useMemo(() => {
     const arr = [];
     const now = new Date();
-    for (let i = 9; i >= 0; i--) {
-      const d = new Date(now);
-      d.setDate(now.getDate() - i);
-      arr.push(d);
-    }
-    for (let i = 1; i <= 3; i++) {
-      const d = new Date(now);
-      d.setDate(now.getDate() + i);
+    const day = (now.getDay() + 6) % 7; // Mon=0
+    const monday = new Date(now);
+    monday.setDate(now.getDate() - day);
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(monday);
+      d.setDate(monday.getDate() + i);
       arr.push(d);
     }
     return arr;
   }, []);
 
   const statusFor = (ds) => {
-    const hasWorkout = (workouts || []).some((w) => w.date === ds && w.completed);
-    if (hasWorkout) return 'workout';
-    const hasRest = (rest_days || []).some((r) => r.date === ds);
-    if (hasRest) return 'rest';
+    if ((workouts || []).some((w) => w.date === ds && w.completed)) return 'workout';
+    if ((rest_days || []).some((r) => r.date === ds)) return 'rest';
     const d = new Date(ds + 'T00:00:00');
     if (d < new Date(today + 'T00:00:00')) return 'missed';
     return null;
   };
 
-  // Muscle intensity last 7 days
   const intensityMap = useMemo(() => {
     if (!allSets || !exercises) return {};
     const sevenDaysAgo = new Date();
     sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
-    const sevenAgoStr = dateStr(sevenDaysAgo);
-    const recentWorkoutIds = new Set(
-      (workouts || [])
-        .filter((w) => w.date >= sevenAgoStr && w.completed)
-        .map((w) => w.id)
-    );
+    const cutoff = dateStr(sevenDaysAgo);
+    const recentIds = new Set((workouts || []).filter((w) => w.date >= cutoff && w.completed).map((w) => w.id));
     const exMap = new Map(exercises.map((e) => [e.id, e.muscle_group]));
     const counts = {};
     for (const s of allSets) {
-      if (!recentWorkoutIds.has(s.workout_id)) continue;
-      if (!s.completed) continue;
+      if (!recentIds.has(s.workout_id) || !s.completed) continue;
       const mg = exMap.get(s.exercise_id);
       if (!mg) continue;
       counts[mg] = (counts[mg] || 0) + 1;
@@ -111,17 +75,12 @@ export default function Dashboard() {
     return out;
   }, [allSets, exercises, workouts]);
 
-  // Weekly stats
   const weekStats = useMemo(() => {
-    if (!workouts) return { count: 0, xp: 0 };
-    const weekAgo = new Date();
-    weekAgo.setDate(weekAgo.getDate() - 7);
-    const weekStart = dateStr(weekAgo);
-    const count = (workouts || []).filter((w) => w.completed && w.date >= weekStart).length;
-    return { count };
-  }, [workouts]);
+    if (!workouts) return { count: 0 };
+    const weekStart = dateStr(weekDays[0]);
+    return { count: (workouts || []).filter((w) => w.completed && w.date >= weekStart).length };
+  }, [workouts, weekDays]);
 
-  // Progress snapshot
   const [latestMetric, setLatestMetric] = useState(null);
   useEffect(() => {
     if (!user) return;
@@ -131,7 +90,6 @@ export default function Dashboard() {
     });
   }, [user?.id, workouts]);
 
-  // AI suggested routine (same weekday last week)
   const suggested = useMemo(() => {
     if (!workouts || !exercises || !allSets) return null;
     const d = new Date();
@@ -144,10 +102,8 @@ export default function Dashboard() {
     return names.length ? { workoutId: w.id, names } : null;
   }, [workouts, exercises, allSets]);
 
-  // Insights
   const insights = useMemo(() => {
     const out = [];
-    // Streak
     const sorted = (workouts || []).filter((w) => w.completed).map((w) => w.date).sort();
     let streak = 0;
     let d = new Date();
@@ -160,47 +116,28 @@ export default function Dashboard() {
       if (streak > 50) break;
     }
     if (streak >= 2) out.push({ icon: Fire, text: `${streak}-day streak — keep it burning!` });
-
-    // Muscle not trained
     if (Object.keys(intensityMap).length > 0) {
       const groups = ['chest', 'back', 'legs', 'shoulders', 'core'];
       const missing = groups.find((g) => !intensityMap[g]);
       if (missing) out.push({ icon: TrendDown, text: `${missing} hasn't been hit in 7+ days` });
     }
-
-    // Week count
     if (weekStats.count >= 3) out.push({ icon: TrendUp, text: `${weekStats.count} workouts this week — strong!` });
-
     return out.slice(0, 3);
   }, [workouts, rest_days, intensityMap, weekStats]);
 
   const todaySuggestion = (() => {
-    if (todayWorkout) return 'Train done — crush recovery';
+    if (todayWorkout) return 'Trained — recover well';
     if (todayRest) return 'Rest logged — see you tomorrow';
     const wd = new Date().getDay();
     return wd === 0 ? 'Easy day — moderate session' : 'Train';
   })();
 
   const logRestDay = async () => {
-    if (!user) return;
-    if (todayRest) return;
-    const row = {
-      id: uuid(),
-      user_id: user.id,
-      date: today,
-      updated_at: nowIso(),
-    };
+    if (!user || todayRest) return;
+    const row = { id: uuid(), user_id: user.id, date: today, updated_at: nowIso() };
     await db.rest_days.put(row);
     await enqueue(user.id, 'rest_days', 'upsert', row);
-    // +2 XP
-    const xpRow = {
-      id: uuid(),
-      user_id: user.id,
-      date: today,
-      delta: 2,
-      reason: 'Rest day',
-      updated_at: nowIso(),
-    };
+    const xpRow = { id: uuid(), user_id: user.id, date: today, delta: 2, reason: 'Rest day', updated_at: nowIso() };
     await db.xp_log.put(xpRow);
     await enqueue(user.id, 'xp_log', 'upsert', xpRow);
     const p = await db.profile.get(user.id);
@@ -212,20 +149,37 @@ export default function Dashboard() {
     setTimeout(() => setRecentGain(null), 1800);
   };
 
-  if (profile === undefined) {
-    return (
-      <div className="px-4 pt-12 flex flex-col items-center justify-center min-h-[50vh]" data-testid="dashboard-loading">
-        <div className="h-10 w-10 rounded-full border-2 border-green-500 border-t-transparent animate-spin" />
-      </div>
-    );
-  }
+  const startWorkout = async () => {
+    // Always ensure we go to today's active workout; if none, create a fresh one
+    let active = (workouts || []).find((w) => !w.completed);
+    if (!active) {
+      active = {
+        id: uuid(),
+        user_id: user.id,
+        date: today,
+        start_time: nowIso(),
+        end_time: null,
+        note: '',
+        exercise_ids: [],
+        completed: false,
+        duration_sec: 0,
+        updated_at: nowIso(),
+      };
+      await db.workouts.put(active);
+      await enqueue(user.id, 'workouts', 'upsert', active);
+    }
+    nav('/workout');
+  };
+
+  if (profile === undefined) return (
+    <div className="px-4 pt-20 flex justify-center"><div className="h-10 w-10 rounded-full border-2 border-green-500 border-t-transparent animate-spin" /></div>
+  );
   if (!profile) return null;
 
   const xp = profile.xp || 0;
 
   return (
     <div className="px-4 flex flex-col gap-4" data-testid="dashboard-screen">
-      {/* Top bar */}
       <div className="flex items-center justify-between pt-4">
         <div>
           <p className="text-[10px] font-bold tracking-[0.2em] uppercase text-white/40">Hey</p>
@@ -234,21 +188,25 @@ export default function Dashboard() {
         <SyncIndicator />
       </div>
 
-      {/* XP Header */}
       <XPHeader xp={xp} recentGain={recentGain} />
 
-      {/* Calendar strip */}
-      <CalendarStrip
-        days={days}
-        statusFor={statusFor}
-        selectedDate={today}
-        onSelect={(ds) => nav(`/workout?date=${ds}`)}
-      />
+      <div>
+        <p className="text-[10px] font-bold tracking-[0.2em] uppercase text-white/40 mb-2">This Week</p>
+        <CalendarStrip
+          days={weekDays}
+          statusFor={statusFor}
+          selectedDate={today}
+          onSelect={(ds) => {
+            // Navigate to history detail for completed, else just select on dashboard
+            const w = (workouts || []).find((x) => x.date === ds && x.completed);
+            if (w) nav(`/history/${ds}`);
+          }}
+        />
+      </div>
 
-      {/* Active workout banner */}
       {activeWorkout && (
         <button
-          onClick={() => nav(`/workout?date=${activeWorkout.date}`)}
+          onClick={() => nav('/workout')}
           data-testid="active-workout-banner"
           className="w-full bg-green-500 text-black p-4 rounded-2xl font-bold flex justify-between items-center shadow-[0_8px_32px_rgba(34,197,94,0.3)] active:scale-[0.98] transition-transform animate-workout-pulse"
         >
@@ -260,15 +218,12 @@ export default function Dashboard() {
         </button>
       )}
 
-      {/* Today status */}
       <div className="bg-[#121212] rounded-2xl border border-white/10 p-4" data-testid="today-status">
         <p className="text-[10px] font-bold tracking-[0.2em] uppercase text-white/40">Today</p>
         <div className="flex items-center justify-between mt-2">
-          <div>
-            <p className="font-heading text-3xl font-black uppercase tracking-tight text-white">
-              {todaySuggestion}
-            </p>
-            <div className="flex gap-2 mt-2">
+          <div className="flex-1">
+            <p className="font-heading text-2xl font-black uppercase tracking-tight text-white leading-tight">{todaySuggestion}</p>
+            <div className="flex gap-2 mt-2 flex-wrap">
               <span className={`text-[10px] font-bold tracking-wider uppercase px-2 py-0.5 rounded-full ${todayWorkout ? 'bg-green-500/15 text-green-400' : 'bg-white/5 text-white/40'}`}>
                 {todayWorkout ? 'Trained' : 'No workout'}
               </span>
@@ -281,18 +236,14 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* Body map */}
       <div className="bg-[#121212] rounded-2xl border border-white/10 p-4" data-testid="body-map-card">
-        <div className="flex items-center justify-between mb-3">
-          <div>
-            <p className="text-[10px] font-bold tracking-[0.2em] uppercase text-white/40">Body Map</p>
-            <p className="font-heading text-xl font-bold uppercase text-white">Last 7 days</p>
-          </div>
+        <div className="mb-3">
+          <p className="text-[10px] font-bold tracking-[0.2em] uppercase text-white/40">Body Map</p>
+          <p className="font-heading text-xl font-bold uppercase text-white">Last 7 days</p>
         </div>
         <BodyMap intensityMap={intensityMap} />
       </div>
 
-      {/* Progress snapshot */}
       <div className="bg-[#121212] rounded-2xl border border-white/10 p-4" data-testid="progress-snapshot">
         <p className="text-[10px] font-bold tracking-[0.2em] uppercase text-white/40">Progress</p>
         <div className="flex items-end justify-between mt-2">
@@ -314,24 +265,21 @@ export default function Dashboard() {
                 {latestMetric.weight > profile.goal_weight
                   ? <TrendDown size={14} className="text-red-400" />
                   : <TrendUp size={14} className="text-green-500" />}
-                <span className="text-xs text-white/60">
-                  {Math.abs(latestMetric.weight - profile.goal_weight).toFixed(1)} kg
-                </span>
+                <span className="text-xs text-white/60">{Math.abs(latestMetric.weight - profile.goal_weight).toFixed(1)} kg</span>
               </div>
             )}
           </div>
         </div>
       </div>
 
-      {/* Quick actions */}
       <div className="grid grid-cols-2 gap-3" data-testid="quick-actions">
         <button
-          onClick={() => nav(`/workout?date=${today}`)}
+          onClick={startWorkout}
           data-testid="start-workout-btn"
           className="h-16 rounded-2xl bg-green-500 text-black font-extrabold text-base uppercase tracking-wide active:scale-95 flex flex-col items-center justify-center gap-0.5 shadow-[0_8px_20px_rgba(34,197,94,0.25)]"
         >
           <Barbell size={20} weight="bold" />
-          Start Workout
+          {activeWorkout ? 'Resume' : 'Start Workout'}
         </button>
         <button
           onClick={logRestDay}
@@ -344,10 +292,21 @@ export default function Dashboard() {
         </button>
       </div>
 
-      {/* Suggested routine */}
       {suggested && (
         <button
-          onClick={() => nav(`/workout?date=${today}&clone=${suggested.workoutId}`)}
+          onClick={async () => {
+            let active = (workouts || []).find((w) => !w.completed);
+            if (!active) {
+              active = {
+                id: uuid(), user_id: user.id, date: today,
+                start_time: nowIso(), end_time: null, note: '',
+                exercise_ids: [], completed: false, duration_sec: 0, updated_at: nowIso(),
+              };
+              await db.workouts.put(active);
+              await enqueue(user.id, 'workouts', 'upsert', active);
+            }
+            nav(`/workout?clone=${suggested.workoutId}`);
+          }}
           data-testid="suggested-routine"
           className="w-full text-left bg-[#121212] rounded-2xl border border-green-500/30 p-4 active:scale-[0.99] transition-transform"
         >
@@ -365,7 +324,6 @@ export default function Dashboard() {
         </button>
       )}
 
-      {/* Insights */}
       {insights.length > 0 && (
         <div className="bg-[#121212] rounded-2xl border border-white/10 p-4" data-testid="insights-card">
           <p className="text-[10px] font-bold tracking-[0.2em] uppercase text-white/40 mb-2">Insights</p>
@@ -383,7 +341,6 @@ export default function Dashboard() {
         </div>
       )}
 
-      {/* Weekly summary */}
       <div className="bg-[#121212] rounded-2xl border border-white/10 p-4" data-testid="summary-card">
         <p className="text-[10px] font-bold tracking-[0.2em] uppercase text-white/40">This Week</p>
         <div className="grid grid-cols-2 gap-4 mt-2">
