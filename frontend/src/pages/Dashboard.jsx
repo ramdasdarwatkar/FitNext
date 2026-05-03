@@ -15,7 +15,11 @@ export default function Dashboard() {
   const [recentGain, setRecentGain] = useState(null);
 
   const profile = useLiveQuery(
-    () => (user ? db.profile.get(user.id) : null),
+    async () => {
+      if (!user) return null;
+      const p = await db.profile.get(user.id);
+      return p || null;
+    },
     [user?.id]
   );
   const workouts = useLiveQuery(
@@ -208,6 +212,13 @@ export default function Dashboard() {
     setTimeout(() => setRecentGain(null), 1800);
   };
 
+  if (profile === undefined) {
+    return (
+      <div className="px-4 pt-12 flex flex-col items-center justify-center min-h-[50vh]" data-testid="dashboard-loading">
+        <div className="h-10 w-10 rounded-full border-2 border-green-500 border-t-transparent animate-spin" />
+      </div>
+    );
+  }
   if (!profile) return null;
 
   const xp = profile.xp || 0;

@@ -1,0 +1,48 @@
+{
+  "summary": "Full end-to-end frontend verification of the Fitness PWA. Login, 3-step onboarding (with required weight/height validation), dashboard rendering (XP header Rookie/0 XP, calendar strip, today status, body map, progress snapshot showing 80kg current / 75kg goal, quick actions), Log Rest (awarded XP & disabled), Start Workout navigation, Exercise picker (56 seeded exercises), Add Set, Complete Set triggering Rest Timer overlay, Workout Done modal saving and awarding +5 XP and navigating to dashboard, Library with Exercises list + Routines CRUD stubs, History month calendar, Analytics page with range filters / stats / charts / body metrics, Profile with measurements, XP info, and logout. Bottom navigation across all 5 tabs works.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Onboarding step 2 / any page", "issue": "Emergent preview-env 'Made with Emergent' badge (position fixed, bottom-right) overlaps the primary CTA button (e.g., Start Training, Save Profile) on mobile viewport 390x844, intercepting pointer events. Normal users on real phones will likely be able to tap because of touch hit-testing, but it is a real UX risk. Not an app bug per se — consider bottom padding / safe-area adjustments around CTAs so the badge never overlaps.", "selector": "[data-testid=onboarding-finish], [data-testid=save-profile]", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "flows_verified": [
+    "Login with test credentials → onboarding (first-time) OR dashboard (returning)",
+    "Onboarding step 0: Name + Goal → Continue (disabled until name filled)",
+    "Onboarding step 1: Weight + Height required (Continue disabled until both set); optional measurements present for all 9 body metrics (chest/shoulder/bicep/belly/waist/hip/thigh/forearm)",
+    "Onboarding step 2: Start Training persists profile & body_metrics to Dexie and navigates to /",
+    "Dashboard: XPHeader shows 'LEVEL 1 ROOKIE 0 50 XP TO TRAINEE'; progress snapshot shows 80kg current and 75kg goal; all cards render",
+    "Log Rest Day awards XP and disables button (label becomes 'Rest logged')",
+    "Start Workout navigates to /workout?date=YYYY-MM-DD",
+    "Add Exercise FAB opens picker modal (exercise-picker), 56 exercises visible, filter-<muscle> chips present, exercise-picker-confirm adds selected exercise(s)",
+    "Add Set (+) adds a set-row-<id> with set-reps-<id> and set-weight-<id> inputs",
+    "Marking set complete (set-complete-<id>) triggers rest-timer overlay",
+    "Workout Done → done-confirm saves and navigates home; XP went 0 → 5 confirming +5 first-of-day rule",
+    "Library: Exercises list renders lib-exercise-<id> entries (50+); Routines tab has add-routine-btn and empty state",
+    "History: month calendar renders with hist-day-<date> cells and prev/next-month controls",
+    "Analytics: analytics-filter with range-7/30/90/180/365, stats-card, volume-chart, exercise-progress-card with exercise-select, body-metrics-card with all 9 metrics renders without runtime errors",
+    "Profile: profile-name, profile-goal, metric-input-* for all 9 metrics (pre-filled from onboarding), xp-info-card, logout-btn, clear-local-btn all present",
+    "Bottom nav (nav-dashboard / library / history / analytics / profile) navigates correctly between all screens while preserving auth session"
+  ],
+  "test_report_links": [],
+  "action_items": [
+    "(Optional, low-priority) Add bottom padding or shift primary CTAs above the Emergent preview badge so desktop/preview testing is not blocked by the badge overlapping buttons like onboarding-finish and save-profile on narrow mobile viewports."
+  ],
+  "critical_code_review_comments": [
+    "Dashboard useLiveQuery fix is correct — it now resolves to `null` when no profile row exists, and the component shows a loading spinner while value is `undefined`. The useEffect redirect to /onboarding fires only when `profile === null` which is the intended behavior.",
+    "ExercisePicker confirm button uses testid `exercise-picker-confirm` (not `picker-confirm`) — review_request used an informal name; actual testid is fine.",
+    "Set inputs use `set-reps-<id>` / `set-weight-<id>` and complete button is `set-complete-<id>` — all kebab-case and present.",
+    "Library exercise items use `lib-exercise-<id>` (not `exercise-row-<id>`) — internally consistent, fine.",
+    "No backend issues (FastAPI is unused for this PWA); storage is IndexedDB + Supabase sync as expected."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (skipped per request)", "frontend": "100%"},
+  "test_credentials": "test.user.fitpwa@gmail.com / FitPwa2026! (Supabase) — confirmed working",
+  "seed_data_creation": "Automatic: seedExercisesIfEmpty populated 56 exercises into IndexedDB for the test user on first login. Onboarding created one body_metrics row (weight=80, height=180) and profile (name=Tester, goal_weight=75).",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Login redirect flow is robust: if Dexie has no profile row, Dashboard redirects to /onboarding; if profile is synced/present, Dashboard renders directly. The test user already has a profile in Supabase + IndexedDB after this run. To re-force onboarding flow, clear IndexedDB in devtools or use Profile → 'Clear Local Data' button (data-testid=clear-local-btn). Exercise picker confirm testid is `exercise-picker-confirm`. Set row testids: `set-reps-<id>`, `set-weight-<id>`, `set-complete-<id>`. Workout finish: click `workout-done` then `done-confirm` in the modal (`workout-done-modal`). Emergent badge may overlap bottom CTAs on mobile viewport — use JS click or force=True in Playwright.",
+  "rca_of_the_issue": "Previous iteration bug was: Dashboard useLiveQuery returned `undefined` both while loading AND when no profile row existed, so the `if (profile === null)` redirect to onboarding never fired → blank dashboard for new users. Fix applied by main agent: the query now resolves to `null` explicitly when no profile document is found in Dexie, while Dashboard treats `undefined` as loading (shows spinner) and `null` as missing (navigates to /onboarding). Verified end-to-end: after clearing IndexedDB the user is correctly routed to /onboarding, and after completing onboarding the redirect to / lands on a fully-rendered Dashboard."
+}

@@ -21,7 +21,11 @@ const METRICS = [
 
 export default function Profile() {
   const { user, signOut } = useAuth();
-  const profile = useLiveQuery(() => (user ? db.profile.get(user.id) : null), [user?.id]);
+  const profile = useLiveQuery(async () => {
+    if (!user) return null;
+    const p = await db.profile.get(user.id);
+    return p || null;
+  }, [user?.id]);
   const [name, setName] = useState('');
   const [goalWeight, setGoalWeight] = useState('');
   const [vals, setVals] = useState({});
