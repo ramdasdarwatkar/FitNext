@@ -1,0 +1,107 @@
+{
+  "theme": "dark",
+  "archetype": "2 (The Performance Pro)",
+  "colors": {
+    "background": "#0A0A0A",
+    "surface": "#121212",
+    "surface_elevated": "#1A1A1A",
+    "primary": "#22c55e",
+    "primary_hover": "#4ade80",
+    "text_primary": "#FFFFFF",
+    "text_secondary": "#A1A1AA",
+    "border": "rgba(255, 255, 255, 0.1)",
+    "accent_danger": "#FF3B30",
+    "accent_warning": "#FFD60A",
+    "heatmap_base": "rgba(34, 197, 94, "
+  },
+  "typography": {
+    "heading_font": "Barlow Condensed",
+    "body_font": "DM Sans",
+    "number_font": "Anton",
+    "timer_font": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
+    "scales": {
+      "h1": "text-4xl sm:text-5xl font-black tracking-tighter uppercase",
+      "h2": "text-2xl sm:text-3xl font-bold tracking-tight",
+      "h3": "text-xl font-bold",
+      "body": "text-base leading-relaxed text-white/80",
+      "label": "text-xs tracking-[0.2em] uppercase text-white/50 font-bold",
+      "xp_display": "text-5xl sm:text-6xl font-black tracking-tighter text-green-500",
+      "table_data": "text-lg font-medium"
+    }
+  },
+  "spacing_and_layout": {
+    "philosophy": "Mobile-first, Dense Control Room, 44px+ tap targets",
+    "app_wrapper": "pb-24 pt-safe px-4 flex flex-col gap-4 min-h-screen",
+    "cards": "bg-[#121212] rounded-xl border border-white/10 p-4 shadow-sm relative overflow-hidden",
+    "nav_bar": "fixed bottom-0 left-0 right-0 h-20 bg-[#0A0A0A]/90 backdrop-blur-2xl border-t border-white/10 z-50 flex justify-around items-center pb-safe",
+    "grid": "grid grid-cols-2 gap-4",
+    "bento_primary": "col-span-2",
+    "bento_secondary": "col-span-1"
+  },
+  "components": {
+    "buttons": {
+      "primary": "h-14 rounded-lg bg-green-500 text-black font-extrabold text-lg hover:bg-green-400 active:scale-95 transition-all w-full flex items-center justify-center tracking-wide",
+      "secondary": "h-14 rounded-lg bg-white/5 border border-white/10 text-white font-bold hover:bg-white/10 active:scale-95 transition-all w-full flex items-center justify-center",
+      "fab": "fixed bottom-24 right-4 h-14 w-14 rounded-full bg-green-500 text-black shadow-[0_0_20px_rgba(34,197,94,0.4)] flex items-center justify-center z-40 active:scale-90 transition-transform",
+      "icon": "h-12 w-12 rounded-lg bg-white/5 flex items-center justify-center active:scale-95"
+    },
+    "progress_bar": {
+      "container": "h-2 w-full bg-white/10 rounded-full overflow-hidden",
+      "fill": "h-full bg-green-500 shadow-[0_0_10px_rgba(34,197,94,0.5)] transition-all duration-1000 ease-out"
+    },
+    "inputs": {
+      "inline": "bg-transparent border-b-2 border-white/10 text-white text-center w-16 focus:border-green-500 focus:outline-none focus:ring-0 pb-1 font-bold text-xl",
+      "search": "h-12 bg-[#1A1A1A] border border-white/10 rounded-xl px-4 w-full text-white placeholder:text-white/40 focus:border-green-500 outline-none"
+    },
+    "calendar_strip": {
+      "wrapper": "flex gap-3 overflow-x-auto snap-x hide-scrollbar py-2 -mx-4 px-4",
+      "day_card": "flex flex-col items-center justify-center min-w-[56px] h-[72px] rounded-2xl border active:scale-95 transition-transform",
+      "active": "bg-green-500/10 border-green-500 text-green-500",
+      "inactive": "bg-[#121212] border-white/10 text-white/60"
+    },
+    "sets_table": {
+      "row": "grid grid-cols-[1fr_2fr_2fr_1fr] gap-2 items-center py-2 border-b border-white/5 last:border-0",
+      "header": "text-xs font-bold text-white/40 uppercase tracking-wider"
+    },
+    "workout_banner": "bg-green-500 text-black p-4 rounded-xl font-bold flex justify-between items-center shadow-[0_4px_20px_rgba(34,197,94,0.2)]"
+  },
+  "animations": {
+    "button_ripple": "active:scale-95 transition-transform duration-100",
+    "xp_gain": "animate-in slide-in-from-bottom-4 fade-in duration-300 zoom-in-50",
+    "set_add": "animate-in slide-in-from-right-4 fade-in duration-200",
+    "level_up": "animate-pulse shadow-[0_0_30px_rgba(34,197,94,0.6)]",
+    "page_transition": "animate-in fade-in duration-200"
+  },
+  "icons": {
+    "library": "@phosphor-icons/react",
+    "style": "Duotone for active tabs/states, Regular for inactive and general UI"
+  },
+  "media": {
+    "images": [
+      {
+        "category": "onboarding_background",
+        "url": "https://images.pexels.com/photos/29392546/pexels-photo-29392546.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+        "description": "Dark, atmospheric gym with mirrored weightlifting machines and neon lighting. Use with heavy black overlay (bg-black/80) for the login screen to allow text to pop."
+      },
+      {
+        "category": "profile_header_bg",
+        "url": "https://images.unsplash.com/photo-1734630341082-0fec0e10126c?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA2OTV8MHwxfHNlYXJjaHwyfHxmaXRuZXNzJTIwZ3ltJTIwZGFya3xlbnwwfHx8fDE3Nzc4MDMzNTB8MA&ixlib=rb-4.1.0&q=85",
+        "description": "A row of dumbbells in a gym, used for profile header background. Must use backdrop-blur-md and bg-black/60 overlay."
+      }
+    ]
+  },
+  "testing": {
+    "requirements": "All interactive and key informational elements MUST include a data-testid attribute formatted as kebab-case, role-based. e.g. data-testid='start-workout-button', data-testid='xp-progress-bar', data-testid='add-set-button'"
+  },
+  "instructions_to_main_agent": [
+    "Build a strict mobile-first PWA. All views must be constrained to typical mobile widths (max-w-md mx-auto) or designed specifically for mobile viewports.",
+    "Install and use @phosphor-icons/react for all iconography to match the 'Performance Pro' aesthetic.",
+    "Use Framer Motion to handle the +10 XP floating animation and the smooth slide-in for new sets.",
+    "For the SVG Body Map: Build a custom SVG component where major muscle groups (chest, back, legs, arms) are separate <path> elements. Fill them using dynamic opacity based on workout history (e.g., fill='rgba(34, 197, 94, {intensity})').",
+    "Maintain the fixed bottom nav (Dashboard, Library, History, Analytics, Profile). Ensure the main content wrapper has pb-24 so content isn't hidden behind the nav.",
+    "Forms and inputs must be optimized for fast gym data entry. Sets table needs inline inputs with large touch targets. Do not use standard form fields for reps/weight—use the specified minimal inline styles.",
+    "The workout timer needs to be a floating/sticky element during active workouts, using a monospace font for crisp countdowns.",
+    "Offline-first sync via Supabase: ensure a Sync Status indicator (Synced, Syncing, Offline) is visible in the profile or header.",
+    "Don't wrap the final JSON output inside any markdown format."
+  ]
+}
