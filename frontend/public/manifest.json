@@ -1,0 +1,25 @@
+{
+  "short_name": "FitPWA",
+  "name": "FitPWA — Train Smarter",
+  "description": "Offline-first fitness tracking with XP, body map, and smart insights.",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "start_url": "/",
+  "display": "standalone",
+  "theme_color": "#22c55e",
+  "background_color": "#0A0A0A",
+  "orientation": "portrait",
+  "categories": ["fitness", "health", "lifestyle"]
+}
