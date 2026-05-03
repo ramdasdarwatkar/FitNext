@@ -13,6 +13,7 @@ export default function Onboarding() {
   const [dob, setDob] = useState('');
   const [height, setHeight] = useState('');
   const [weight, setWeight] = useState('');
+  const [goalWeight, setGoalWeight] = useState('');
   const [months, setMonths] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -40,7 +41,7 @@ export default function Onboarding() {
       user_id: user.id,
       name: name.trim() || 'Athlete',
       dob: dob || null,
-      goal_weight: null,
+      goal_weight: goalWeight ? parseFloat(goalWeight) : null,
       units: 'metric',
       theme: 'dark',
       xp: initXp,
@@ -121,7 +122,7 @@ export default function Onboarding() {
                 value={dob}
                 onChange={(e) => setDob(e.target.value)}
                 data-testid="onboarding-dob"
-                className="h-14 w-full bg-white/5 border border-white/10 rounded-xl px-4 text-white placeholder:text-white/30 focus:border-green-500 outline-none text-base"
+                className="h-14 w-48 bg-white/5 border border-white/10 rounded-xl px-4 text-white placeholder:text-white/30 focus:border-green-500 outline-none text-base"
               />
             </div>
           </div>
@@ -147,37 +148,51 @@ export default function Onboarding() {
             Your <span className="text-green-500">baseline.</span>
           </h1>
 
-          <div className="mt-8 space-y-4">
-            <div>
-              <label className="text-[10px] font-bold tracking-[0.2em] uppercase text-white/50 mb-1.5 block">Height (cm)</label>
-              <input
-                type="number"
-                inputMode="decimal"
-                value={height}
-                onChange={(e) => setHeight(e.target.value)}
-                data-testid="onboarding-height"
-                placeholder="175"
-                className="h-14 w-full bg-white/5 border border-white/10 rounded-xl px-4 text-white placeholder:text-white/30 focus:border-green-500 outline-none text-base"
-              />
+          <div className="mt-6 space-y-3">
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-[10px] font-bold tracking-[0.2em] uppercase text-white/50 mb-1.5 block">Height (cm)</label>
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  value={height}
+                  onChange={(e) => setHeight(e.target.value)}
+                  data-testid="onboarding-height"
+                  placeholder="175"
+                  className="h-14 w-full bg-white/5 border border-white/10 rounded-xl px-4 text-white placeholder:text-white/30 focus:border-green-500 outline-none text-base"
+                />
+              </div>
+              <div>
+                <label className="text-[10px] font-bold tracking-[0.2em] uppercase text-white/50 mb-1.5 block">Weight (kg)</label>
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  value={weight}
+                  onChange={(e) => setWeight(e.target.value)}
+                  data-testid="onboarding-weight"
+                  placeholder="75"
+                  className="h-14 w-full bg-white/5 border border-white/10 rounded-xl px-4 text-white placeholder:text-white/30 focus:border-green-500 outline-none text-base"
+                />
+              </div>
             </div>
             <div>
-              <label className="text-[10px] font-bold tracking-[0.2em] uppercase text-white/50 mb-1.5 block">Weight (kg)</label>
+              <label className="text-[10px] font-bold tracking-[0.2em] uppercase text-white/50 mb-1.5 block">Target Weight (kg)</label>
               <input
                 type="number"
                 inputMode="decimal"
-                value={weight}
-                onChange={(e) => setWeight(e.target.value)}
-                data-testid="onboarding-weight"
-                placeholder="75"
+                value={goalWeight}
+                onChange={(e) => setGoalWeight(e.target.value)}
+                data-testid="onboarding-goal"
+                placeholder="e.g. 70"
                 className="h-14 w-full bg-white/5 border border-white/10 rounded-xl px-4 text-white placeholder:text-white/30 focus:border-green-500 outline-none text-base"
               />
             </div>
           </div>
 
-          <div className="bg-[#121212] rounded-2xl border border-white/10 p-5 mt-6" data-testid="bmi-card">
+          <div className="bg-[#121212] rounded-2xl border border-white/10 p-4 mt-4" data-testid="bmi-card">
             <p className="text-[10px] font-bold tracking-[0.2em] uppercase text-white/40">BMI</p>
             <div className="flex items-end justify-between mt-1">
-              <p className="font-number text-5xl text-white leading-none">{bmi ? bmi.toFixed(1) : '—'}</p>
+              <p className="font-number text-4xl text-white leading-none">{bmi ? bmi.toFixed(1) : '—'}</p>
               <p className={`text-sm font-bold uppercase tracking-wider ${bmiCat.color}`}>{bmiCat.label}</p>
             </div>
           </div>

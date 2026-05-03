@@ -22,6 +22,15 @@ export default function Library() {
 
   const sorted = useMemo(() => [...(exercises || [])].sort((a, b) => a.muscle_group.localeCompare(b.muscle_group) || a.name.localeCompare(b.name)), [exercises]);
 
+  const groupedExercises = useMemo(() => {
+    const map = new Map();
+    for (const e of sorted) {
+      if (!map.has(e.muscle_group)) map.set(e.muscle_group, []);
+      map.get(e.muscle_group).push(e);
+    }
+    return Array.from(map.entries());
+  }, [sorted]);
+
   // Exercise edit state
   const [exDialogOpen, setExDialogOpen] = useState(false);
   const [exEdit, setExEdit] = useState(null);
@@ -144,20 +153,30 @@ export default function Library() {
           <button onClick={openNewEx} data-testid="add-exercise-btn" className="w-full h-12 mb-3 rounded-xl bg-white/5 border border-dashed border-white/15 text-white/80 font-bold uppercase tracking-wider flex items-center justify-center gap-2 active:scale-95">
             <Plus size={16} weight="bold" /> Add Exercise
           </button>
-          <div className="space-y-0">
-            {sorted.map((e) => (
-              <div key={e.id} data-testid={`lib-exercise-${e.id}`} className="flex items-center justify-between py-3 border-b border-white/5">
-                <div>
-                  <p className="text-white font-semibold">{e.name}</p>
-                  <p className="text-[10px] tracking-wider uppercase text-white/40 mt-0.5">{e.muscle_group}</p>
+          <div className="space-y-4">
+            {groupedExercises.map(([group, items]) => (
+              <div key={group} data-testid={`exercise-group-${group}`}>
+                <div className="flex items-center gap-2 mb-1.5">
+                  <div className="h-1 w-4 rounded-full bg-green-500" />
+                  <p className="text-[10px] font-bold tracking-[0.2em] uppercase text-green-500">{group}</p>
+                  <p className="text-[10px] font-bold uppercase text-white/30 ml-auto">{items.length}</p>
                 </div>
-                <div className="flex gap-1">
-                  <button onClick={() => openEditEx(e)} className="h-9 w-9 rounded-lg bg-white/5 flex items-center justify-center" data-testid={`edit-ex-${e.id}`}>
-                    <PencilSimple size={14} />
-                  </button>
-                  <button onClick={() => deleteEx(e)} className="h-9 w-9 rounded-lg bg-white/5 flex items-center justify-center text-red-400" data-testid={`delete-ex-${e.id}`}>
-                    <Trash size={14} />
-                  </button>
+                <div className="bg-[#121212] rounded-xl border border-white/10 overflow-hidden">
+                  {items.map((e) => (
+                    <div key={e.id} data-testid={`lib-exercise-${e.id}`} className="flex items-center justify-between px-3 py-2.5 border-b border-white/5 last:border-0">
+                      <div className="flex-1 min-w-0">
+                        <p className="text-white font-semibold truncate">{e.name}</p>
+                      </div>
+                      <div className="flex gap-1">
+                        <button onClick={() => openEditEx(e)} className="h-9 w-9 rounded-lg bg-white/5 flex items-center justify-center" data-testid={`edit-ex-${e.id}`}>
+                          <PencilSimple size={14} />
+                        </button>
+                        <button onClick={() => deleteEx(e)} className="h-9 w-9 rounded-lg bg-white/5 flex items-center justify-center text-red-400" data-testid={`delete-ex-${e.id}`}>
+                          <Trash size={14} />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
             ))}

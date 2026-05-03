@@ -164,6 +164,17 @@ export default function Workout() {
   const deleteSet = async (set) => {
     await db.sets.delete(set.id);
     await enqueue(user.id, 'sets', 'delete', { id: set.id });
+    // Renumber remaining sets for this exercise
+    const remaining = (sets || [])
+      .filter((s) => s.exercise_id === set.exercise_id && s.id !== set.id)
+      .sort((a, b) => a.set_number - b.set_number);
+    for (let i = 0; i < remaining.length; i++) {
+      if (remaining[i].set_number !== i + 1) {
+        const upd = { ...remaining[i], set_number: i + 1, updated_at: nowIso() };
+        await db.sets.put(upd);
+        await enqueue(user.id, 'sets', 'upsert', upd);
+      }
+    }
   };
 
   const discardWorkout = async () => {
@@ -240,7 +251,7 @@ export default function Workout() {
               onChange={(e) => setWorkoutDate(e.target.value)}
               max={todayStr()}
               data-testid="workout-date-picker"
-              className="h-12 flex-1 bg-white/5 border border-white/10 rounded-xl px-3 text-white focus:border-green-500 outline-none"
+              className="h-12 w-48 bg-white/5 border border-white/10 rounded-xl px-3 text-white focus:border-green-500 outline-none"
             />
           </div>
           <p className="text-xs text-white/40 mt-2">You can change this later before finishing.</p>
@@ -258,19 +269,27 @@ export default function Workout() {
 
   return (
     <div className="px-4 flex flex-col gap-4 pb-36" data-testid="workout-screen">
-      <div className="flex items-center justify-between" data-testid="workout-timer-bar">
-        <div>
+      <div className="flex items-start justify-between gap-3" data-testid="workout-timer-bar">
+        <div className="flex-1 min-w-0">
           <p className="text-[10px] font-bold tracking-[0.2em] uppercase text-white/40">Workout</p>
-          <p className="font-heading text-xl font-bold uppercase text-white leading-tight">
-            {new Date(workoutDate + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}
-          </p>
+          {workout?.start_time ? (
+            <div className="flex items-center gap-2 mt-1">
+              <Timer size={18} weight="fill" className="text-green-500" />
+              <span className="font-mono-timer text-2xl text-green-500" data-testid="workout-duration">{formatDur(runningDurationSec)}</span>
+            </div>
+          ) : (
+            <p className="font-heading text-xl font-bold uppercase text-white leading-tight mt-1">
+              {new Date(workoutDate + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}
+            </p>
+          )}
         </div>
-        {workout?.start_time && (
-          <div className="flex items-center gap-1 text-green-500 bg-green-500/10 px-3 py-1.5 rounded-full">
-            <Timer size={14} weight="fill" />
-            <span className="font-mono-timer text-sm" data-testid="workout-duration">{formatDur(runningDurationSec)}</span>
-          </div>
-        )}
+        <button
+          onClick={() => setPickerOpen(true)}
+          data-testid="add-exercise-btn"
+          className="h-11 px-4 rounded-xl bg-green-500 text-black font-bold uppercase tracking-wider text-xs flex items-center gap-1.5 active:scale-95 shadow-[0_0_16px_rgba(34,197,94,0.3)]"
+        >
+          <Plus size={16} weight="bold" /> Exercise
+        </button>
       </div>
 
       {exerciseBlocks.length === 0 && (
@@ -366,15 +385,6 @@ export default function Workout() {
         );
       })}
 
-      <button
-        onClick={() => setPickerOpen(true)}
-        data-testid="add-exercise-fab"
-        className="fixed bottom-24 h-14 w-14 rounded-full bg-green-500 text-black flex items-center justify-center z-40 active:scale-90 shadow-[0_0_24px_rgba(34,197,94,0.5)]"
-        style={{ right: 'max(1rem, calc((100vw - 28rem)/2 + 1rem))' }}
-      >
-        <Plus size={24} weight="bold" />
-      </button>
-
       {workout && (
         <div className="fixed bottom-4 left-0 right-0 z-30 px-4">
           <div className="max-w-md mx-auto flex gap-2">
@@ -420,7 +430,7 @@ export default function Workout() {
               onChange={(e) => setWorkoutDate(e.target.value)}
               max={todayStr()}
               data-testid="done-date"
-              className="h-12 w-full bg-white/5 border border-white/10 rounded-lg px-3 text-white focus:border-green-500 outline-none"
+              className="h-12 w-48 bg-white/5 border border-white/10 rounded-lg px-3 text-white focus:border-green-500 outline-none"
             />
           </div>
           <textarea

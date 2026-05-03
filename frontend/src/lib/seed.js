@@ -87,10 +87,16 @@ export async function seedExercisesIfEmpty(user_id) {
     muscle_group: e.muscle_group,
     metrics: e.metrics,
     rest_seconds: 90,
-    is_custom: 0,
+    is_custom: false,
     updated_at: now,
   }));
   await db.exercises.bulkAdd(rows);
+  // Also enqueue for Supabase sync so the library is backed up
+  for (const r of rows) {
+    await db.sync_queue.add({
+      user_id, table: 'exercises', op: 'upsert', payload: r, created_at: now,
+    });
+  }
 }
 
 export const MUSCLE_GROUPS = [

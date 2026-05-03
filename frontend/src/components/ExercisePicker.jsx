@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { MagnifyingGlass, X, Check } from '@phosphor-icons/react';
+import { MagnifyingGlass, Check } from '@phosphor-icons/react';
 import { Dialog, DialogContent, DialogTitle } from './ui/dialog';
 import { db } from '../lib/db';
 
@@ -55,9 +55,9 @@ export default function ExercisePicker({ open, onClose, user_id, excludedIds = n
         data-testid="exercise-picker"
       >
         <DialogTitle className="sr-only">Pick exercises</DialogTitle>
-        <div className="p-4 border-b border-white/10 flex items-center gap-3">
+        <div className="p-4 border-b border-white/10 flex items-center gap-2">
           <div className="flex-1 relative">
-            <MagnifyingGlass size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/40" />
+            <MagnifyingGlass size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/40 pointer-events-none" />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -66,16 +66,13 @@ export default function ExercisePicker({ open, onClose, user_id, excludedIds = n
               className="h-12 w-full bg-[#1A1A1A] border border-white/10 rounded-xl pl-10 pr-4 text-white placeholder:text-white/40 focus:border-green-500 outline-none"
             />
           </div>
-          <button onClick={onClose} className="h-12 w-12 rounded-xl bg-white/5 flex items-center justify-center active:scale-95" data-testid="exercise-picker-close">
-            <X size={20} />
-          </button>
         </div>
-        <div className="flex gap-2 overflow-x-auto hide-scrollbar px-4 py-3 border-b border-white/10">
+        <div className="flex gap-1.5 overflow-x-auto hide-scrollbar px-4 py-2.5 border-b border-white/10 shrink-0">
           {groups.map((g) => (
             <button
               key={g}
               onClick={() => setFilter(g)}
-              className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider ${filter === g ? 'bg-green-500 text-black' : 'bg-white/5 text-white/60'}`}
+              className={`shrink-0 h-8 px-3 rounded-full text-[10px] font-bold uppercase tracking-wider whitespace-nowrap ${filter === g ? 'bg-green-500 text-black' : 'bg-white/5 text-white/60'}`}
               data-testid={`filter-${g}`}
             >{g}</button>
           ))}
